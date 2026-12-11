@@ -1,0 +1,335 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Group {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(100)
+  type      Int      @default(1) // 1: DEFAULT, 2: SHARE
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  users User[]
+
+  @@map("groups")
+}
+
+model DeviceGroup {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  peers Peer[]
+
+  @@map("device_groups")
+}
+
+model User {
+  id               Int       @id @default(autoincrement())
+  username         String    @unique @db.VarChar(64)
+  email            String?   @unique @db.VarChar(191)
+  passwordHash     String    @map("password_hash") @db.VarChar(255)
+  nickname         String    @default("") @db.VarChar(100)
+  avatar           String    @default("") @db.VarChar(255)
+  groupId          Int       @default(1) @map("group_id")
+  isAdmin          Boolean   @default(false) @map("is_admin")
+  status           Int       @default(1) // 1: ENABLE, 2: DISABLED
+  remark           String    @default("") @db.VarChar(255)
+  failedLoginCount Int       @default(0) @map("failed_login_count")
+  lockedUntil      DateTime? @map("locked_until")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  group                     Group                       @relation(fields: [groupId], references: [id])
+  tokens                    UserToken[]
+  peers                     Peer[]
+  addressBooks              AddressBook[]
+  addressBookCollections    AddressBookCollection[]
+  addressBookCollectionRules AddressBookCollectionRule[]
+  tags                      Tag[]
+  loginLogs                 LoginLog[]
+  shareRecords              ShareRecord[]
+  adminAuditLogs            AdminAuditLog[]
+  userThirds                UserThird[]
+
+  @@index([groupId])
+  @@map("users")
+}
+
+model UserToken {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  tokenHash  String   @unique @map("token_hash") @db.VarChar(64)
+  deviceUuid String   @default("") @map("device_uuid") @db.VarChar(128)
+  deviceId   String   @default("") @map("device_id") @db.VarChar(64)
+  clientType String   @default("app") @map("client_type") @db.VarChar(32)
+  ip         String   @default("") @db.VarChar(64)
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([deviceUuid])
+  @@map("user_tokens")
+}
+
+model Peer {
+  rowId          Int       @id @default(autoincrement()) @map("row_id")
+  peerId         String    @map("id") @db.VarChar(64)
+  uuid           String    @default("") @db.VarChar(128)
+  cpu            String    @default("") @db.VarChar(128)
+  hostname       String    @default("") @db.VarChar(128)
+  memory         String    @default("") @db.VarChar(64)
+  os             String    @default("") @db.VarChar(128)
+  username       String    @default("") @db.VarChar(128)
+  version        String    @default("") @db.VarChar(64)
+  alias          String    @default("") @db.VarChar(128)
+  userId         Int?      @map("user_id")
+  groupId        Int?      @map("group_id")
+  lastOnlineTime DateTime? @map("last_online_time")
+  lastOnlineIp   String    @default("") @map("last_online_ip") @db.VarChar(64)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  deviceGroup DeviceGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+
+  @@index([peerId])
+  @@index([uuid])
+  @@index([userId])
+  @@index([groupId])
+  @@map("peers")
+}
+
+model AddressBookCollection {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  name      String   @db.VarChar(128)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user         User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addressBooks AddressBook[]
+  rules        AddressBookCollectionRule[]
+  tags         Tag[]
+
+  @@index([userId])
+  @@map("address_book_collections")
+}
+
+model AddressBook {
+  rowId            Int      @id @default(autoincrement()) @map("row_id")
+  peerId           String   @map("id") @db.VarChar(64)
+  username         String   @default("") @db.VarChar(128)
+  password         String   @default("") @db.VarChar(255)
+  hostname         String   @default("") @db.VarChar(128)
+  alias            String   @default("") @db.VarChar(128)
+  platform         String   @default("") @db.VarChar(64)
+  tags             Json     @default("[]")
+  hash             String   @default("") @db.VarChar(255)
+  userId           Int      @map("user_id")
+  forceAlwaysRelay Boolean  @default(false) @map("force_always_relay")
+  rdpPort          String   @default("") @map("rdp_port") @db.VarChar(16)
+  rdpUsername      String   @default("") @map("rdp_username") @db.VarChar(128)
+  online           Boolean  @default(false)
+  loginName        String   @default("") @map("login_name") @db.VarChar(128)
+  sameServer       Boolean  @default(false) @map("same_server")
+  collectionId     Int?     @map("collection_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collection AddressBookCollection? @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@index([peerId])
+  @@index([userId])
+  @@index([collectionId])
+  @@map("address_books")
+}
+
+model AddressBookCollectionRule {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @map("user_id")
+  collectionId Int      @map("collection_id")
+  rule         Int      @default(1) // 1: READ, 2: READ_WRITE, 3: FULL_CONTROL
+  type         Int      @default(1) // 1: PERSONAL, 2: GROUP
+  toId         Int      @map("to_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user       User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collection AddressBookCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@unique([collectionId, type, toId])
+  @@index([toId, type])
+  @@map("address_book_collection_rules")
+}
+
+model Tag {
+  id           Int      @id @default(autoincrement())
+  name         String   @db.VarChar(100)
+  color        BigInt   @default(4278190080) // ARGB uint32
+  userId       Int      @map("user_id")
+  collectionId Int?     @map("collection_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collection AddressBookCollection? @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, collectionId])
+  @@map("tags")
+}
+
+model AuditConn {
+  id        Int       @id @default(autoincrement())
+  action    String    @default("") @db.VarChar(32) // "new" | "close"
+  connId    BigInt    @map("conn_id")
+  peerId    String    @map("peer_id") @db.VarChar(64)
+  fromPeer  String    @default("") @map("from_peer") @db.VarChar(64)
+  fromName  String    @default("") @map("from_name") @db.VarChar(128)
+  ip        String    @default("") @db.VarChar(64)
+  sessionId String    @default("") @map("session_id") @db.VarChar(64)
+  type      Int       @default(0)
+  uuid      String    @default("") @db.VarChar(128)
+  closeTime DateTime? @map("close_time")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@index([connId, peerId])
+  @@index([peerId])
+  @@map("audit_conns")
+}
+
+model AuditFile {
+  id        Int      @id @default(autoincrement())
+  fromPeer  String   @default("") @map("from_peer") @db.VarChar(64)
+  fromName  String   @default("") @map("from_name") @db.VarChar(128)
+  peerId    String   @map("peer_id") @db.VarChar(64)
+  info      String   @default("") @db.Text
+  isFile    Boolean  @default(true) @map("is_file")
+  path      String   @default("") @db.Text
+  type      Int      @default(0)
+  uuid      String   @default("") @db.VarChar(128)
+  ip        String   @default("") @db.VarChar(64)
+  num       Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([peerId])
+  @@index([fromPeer])
+  @@map("audit_files")
+}
+
+model LoginLog {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  client      String   @default("app") @db.VarChar(32) // "webadmin" | "webclient" | "app"
+  deviceId    String   @default("") @map("device_id") @db.VarChar(64)
+  uuid        String   @default("") @db.VarChar(128)
+  ip          String   @default("") @db.VarChar(64)
+  type        String   @default("account") @db.VarChar(32) // "account" | "oauth"
+  platform    String   @default("") @db.VarChar(64)
+  userTokenId Int?     @map("user_token_id")
+  isDeleted   Boolean  @default(false) @map("is_deleted")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([uuid])
+  @@map("login_logs")
+}
+
+model ShareRecord {
+  id             Int       @id @default(autoincrement())
+  userId         Int       @map("user_id")
+  peerId         String    @map("peer_id") @db.VarChar(64)
+  shareTokenHash String    @unique @map("share_token_hash") @db.VarChar(64)
+  passwordType   String    @default("once") @map("password_type") @db.VarChar(16)
+  password       String    @default("") @db.VarChar(255)
+  expiresAt      DateTime? @map("expires_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([peerId])
+  @@map("share_records")
+}
+
+model AdminAuditLog {
+  id          Int      @id @default(autoincrement())
+  actorUserId Int?     @map("actor_user_id")
+  action      String   @db.VarChar(100)
+  targetType  String   @map("target_type") @db.VarChar(64)
+  targetId    String   @default("") @map("target_id") @db.VarChar(64)
+  details     Json?
+  ip          String   @default("") @db.VarChar(64)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId])
+  @@index([action])
+  @@map("admin_audit_logs")
+}
+
+model OauthProvider {
+  id           Int      @id @default(autoincrement())
+  op           String   @unique @db.VarChar(64)
+  oauthType    String   @map("oauth_type") @db.VarChar(32) // github, google, oidc, linuxdo, webauth
+  clientId     String   @map("client_id") @db.VarChar(255)
+  clientSecret String   @map("client_secret") @db.VarChar(255)
+  autoRegister Boolean  @default(true) @map("auto_register")
+  scopes       String   @default("openid,profile,email") @db.VarChar(255)
+  issuer       String   @default("") @db.VarChar(255)
+  pkceEnable   Boolean  @default(true) @map("pkce_enable")
+  pkceMethod   String   @default("S256") @map("pkce_method") @db.VarChar(16)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("oauths")
+}
+
+model UserThird {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  openId    String   @map("open_id") @db.VarChar(191)
+  name      String   @default("") @db.VarChar(128)
+  email     String   @default("") @db.VarChar(191)
+  avatarUrl String   @default("") @map("avatar_url") @db.VarChar(255)
+  oauthType String   @map("oauth_type") @db.VarChar(32)
+  op        String   @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([op, openId])
+  @@index([userId])
+  @@map("user_thirds")
+}
+
+model ServerCmd {
+  id        Int      @id @default(autoincrement())
+  cmd       String   @db.VarChar(128)
+  alias     String   @default("") @db.VarChar(128)
+  option    String   @default("") @db.VarChar(255)
+  explain   String   @default("") @db.VarChar(255)
+  target    String   @db.VarChar(16) // "21115" (ID Server) | "21117" (Relay Server)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("server_cmds")
+}

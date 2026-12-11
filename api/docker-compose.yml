@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rustdesk-api-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rustdesk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rustdesk_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-rustdesk_api}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rustdesk} -d ${POSTGRES_DB:-rustdesk_api}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  hbbs:
+    image: rustdesk/rustdesk-server:latest
+    container_name: rustdesk-hbbs
+    command: hbbs -r ${RUSTDESK_RELAY_SERVER:-localhost}:21117
+    volumes:
+      - ./rustdesk-data:/root
+    network_mode: host
+    restart: unless-stopped
+
+  hbbr:
+    image: rustdesk/rustdesk-server:latest
+    container_name: rustdesk-hbbr
+    command: hbbr
+    volumes:
+      - ./rustdesk-data:/root
+    network_mode: host
+    restart: unless-stopped
+
+volumes:
+  pgdata:
