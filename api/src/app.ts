@@ -26,6 +26,20 @@ export async function buildApp() {
     bodyLimit: 1048576, // 1 MiB máximo por petición
   });
 
+  // Permitir body vacío cuando el cliente RustDesk envía Content-Type: application/json sin cuerpo
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
+    const raw = typeof body === 'string' ? body.trim() : '';
+    if (!raw) {
+      done(null, {});
+      return;
+    }
+    try {
+      done(null, JSON.parse(raw));
+    } catch (err) {
+      done(err as Error, undefined);
+    }
+  });
+
   // Seguridad HTTP
   await app.register(helmet, {
     contentSecurityPolicy: env.SHOW_SWAGGER ? false : undefined,

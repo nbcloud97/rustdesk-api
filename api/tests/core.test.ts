@@ -132,6 +132,15 @@ describe('Contratos HTTP y Seguridad de Rutas', () => {
     expect(oauthList.statusCode).toBe(200);
     expect(oauthList.json().code).toBe(403);
 
+    // Body vacío con Content-Type: application/json (comportamiento del cliente RustDesk)
+    const emptyJsonPost = await app.inject({
+      method: 'POST',
+      url: '/api/ab/personal',
+      headers: { 'content-type': 'application/json' },
+      payload: '',
+    });
+    expect(emptyJsonPost.statusCode).toBe(401);
+
     await app.close();
   });
 });
