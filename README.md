@@ -56,7 +56,7 @@ API REST compatible con los clientes oficiales de **RustDesk** y panel de admini
 
 1. Clona el repositorio y levanta los servicios:
    ```bash
-   git clone https://github.com/nboleacloud97/rustdesk-api.git
+   git clone https://github.com/nbcloud97/rustdesk-api.git
    cd rustdesk-api
    docker compose up -d --build
    ```
@@ -108,4 +108,4 @@ Se abrirá en `http://localhost:5173` con proxy automático hacia `http://localh
 
 ## Autor
 
-Desarrollado por **[@nboleacloud97](https://github.com/nboleacloud97)**.
+Desarrollado por **[@nbcloud97](https://github.com/nbcloud97)**.
